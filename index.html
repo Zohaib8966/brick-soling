@@ -1,0 +1,242 @@
+/*
+Brick Soling Calculator - Single-file React component
+
+--- English Instructions ---
+This React component provides a simple tool for brick soling calculations based on brick dimensions in inches.
+
+Features:
+1.  **Brick Size in Inches:** Input brick dimensions (length and width) directly in inches.
+2.  **Dual Calculation Modes:**
+    - Calculate the total area covered by a specific number of bricks.
+    - Calculate the number of bricks required to cover a specific area (length and width).
+3.  **Unit Conversion:** The app automatically converts inches to meters for accurate area calculations.
+4.  **Responsive UI:** Built with Tailwind CSS for a clean and responsive layout on all devices.
+5.  **Reset Functionality:** A reset button is included to clear inputs and return to the default state.
+
+--- Urdu Instructions (اردو ہدایات) ---
+یہ ایپ آپ کو انچ میں اینٹوں کی پیمائش کی بنیاد پر سولنگ کا حساب لگانے میں مدد دیتی ہے۔
+
+خصوصیات:
+1.  **انچ میں سائز:** اینٹ کی لمبائی اور چوڑائی انچ میں درج کریں۔
+2.  **دوہری حساب:**
+    - اینٹوں کی تعداد سے کل رقبہ (میٹر اسکوائر میں) معلوم کریں۔
+    - لمبائی اور چوڑائی سے درکار اینٹوں کی تعداد معلوم کریں۔
+3.  **خودکار تبدیلی:** ایپ رقبے کے حساب کے لیے انچ کو میٹر میں خود بدل لیتی ہے۔
+4.  **صاف ڈیزائن:** تمام ڈیوائسز پر آسانی سے استعمال کے لیے ڈیزائن کیا گیا ہے۔
+5.  **ری سیٹ بٹن:** پہلے سے طے شدہ حالت پر واپس جانے کے لیے ایک ری سیٹ بٹن بھی شامل ہے۔
+
+--- How to Use ---
+-   Save this code as a single `.jsx` file in your React project (created with Vite or Create React App).
+-   Ensure your project is configured with Tailwind CSS.
+
+*/
+
+import React, { useState, useMemo } from 'react';
+
+// --- Helper Components for UI ---
+const BrickIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block h-5 w-5 mr-2">
+        <rect x="3" y="10" width="18" height="11" rx="2" />
+        <path d="M7 10V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" />
+        <path d="M12 10v11" />
+    </svg>
+);
+
+const RulerIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block h-5 w-5 mr-2">
+        <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L3 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z" />
+        <path d="m14.5 12.5 2-2" /><path d="m11.5 9.5 2-2" /><path d="m8.5 6.5 2-2" /><path d="m17.5 15.5 2-2" />
+    </svg>
+);
+
+const Card = ({ children, title, icon }) => (
+    <section className="mb-6 p-4 md:p-6 bg-white rounded-xl shadow-lg border border-slate-200">
+        <h2 className="text-lg font-bold text-slate-700 mb-4 flex items-center">
+            {icon}{title}
+        </h2>
+        {children}
+    </section>
+);
+
+
+// --- Main Application Component ---
+export default function BrickSolingCalculator() {
+    // --- State Management ---
+    const [brickLen, setBrickLen] = useState('9'); // Standard brick length in inches
+    const [brickWid, setBrickWid] = useState('4.5'); // Standard brick width in inches
+
+    const [mode, setMode] = useState("fromArea"); // "fromBricks" or "fromArea"
+    const [numBricksInput, setNumBricksInput] = useState('1000');
+    
+    const [solingLen, setSolingLen] = useState('10');
+    const [solingWid, setSolingWid] = useState('10');
+    const [solingUnit, setSolingUnit] = useState("m");
+
+    // --- Conversion & Calculation Logic ---
+
+    // Utility to convert various length units to meters for soling area calculation
+    const convertToMeters = (value, unit) => {
+        const v = parseFloat(value);
+        if (isNaN(v) || v <= 0) return 0;
+        if (unit === "ft") return v * 0.3048; // Feet to meters
+        if (unit === "cm") return v / 100;    // Centimeters to meters
+        return v; // Already in meters
+    };
+
+    // Memoized calculations for performance
+    const brickArea = useMemo(() => {
+        // Conversion formula: 1 inch = 0.0254 meters
+        const INCH_TO_METER = 0.0254;
+        const brickLengthM = (parseFloat(brickLen) || 0) * INCH_TO_METER;
+        const brickWidthM = (parseFloat(brickWid) || 0) * INCH_TO_METER;
+        return brickLengthM * brickWidthM; // Result is in square meters (m²)
+    }, [brickLen, brickWid]);
+
+    const solingArea = useMemo(() => {
+        return convertToMeters(solingLen, solingUnit) * convertToMeters(solingWid, solingUnit);
+    }, [solingLen, solingWid, solingUnit]);
+
+    const bricksNeededForArea = useMemo(() => {
+        if (brickArea === 0) return 0;
+        // Math.ceil rounds up to the nearest whole number, as you can't have a fraction of a brick.
+        return Math.ceil(solingArea / brickArea);
+    }, [solingArea, brickArea]);
+
+    const totalAreaFromBricks = useMemo(() => {
+        return (parseFloat(numBricksInput) || 0) * brickArea; // m²
+    }, [numBricksInput, brickArea]);
+
+    // --- Event Handlers ---
+    const handleReset = () => {
+        setBrickLen('9');
+        setBrickWid('4.5');
+        setNumBricksInput('1000');
+        setSolingLen('10');
+        setSolingWid('10');
+        setSolingUnit("m");
+        setMode("fromArea");
+    };
+
+    // --- UI Rendering ---
+    return (
+        <div className="bg-slate-50 min-h-screen p-4 sm:p-6 lg:p-8 font-sans">
+            <div className="max-w-4xl mx-auto">
+                <header className="text-center mb-8">
+                    <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800">Brick Soling Calculator</h1>
+                    <p className="text-slate-500 mt-2">اینٹوں کی سولنگ کا حساب لگانے کے لیے ایک آسان ٹول</p>
+                </header>
+
+                <main className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* --- Left Column: Inputs --- */}
+                    <div className="lg:col-span-2 space-y-6">
+                        <Card title="Brick Size (Inches)" icon={<BrickIcon />}>
+                            <div className="flex flex-wrap gap-2 items-center">
+                                <input type="number" placeholder="Length" value={brickLen} onChange={e => setBrickLen(e.target.value)} className="input-field w-28" />
+                                <span className="text-slate-400">×</span>
+                                <input type="number" placeholder="Width" value={brickWid} onChange={e => setBrickWid(e.target.value)} className="input-field w-28" />
+                                <span className="text-slate-500 font-medium">inches</span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-2">Per-brick area: {brickArea > 0 ? brickArea.toFixed(4) : '0'} m²</p>
+                        </Card>
+
+                        <Card title="Calculation Mode" icon={<RulerIcon />}>
+                            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                                <ModeButton label="Calculate Bricks from Area" currentMode={mode} setMode={() => setMode("fromArea")} />
+                                <ModeButton label="Calculate Area from Bricks" currentMode={mode} setMode={() => setMode("fromBricks")} />
+                            </div>
+                            
+                            {mode === 'fromArea' ? (
+                                <div>
+                                    <h3 className="font-semibold text-slate-600 mb-2">Soling Dimensions (رقبہ کی پیمائش)</h3>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <input type="number" placeholder="Length" value={solingLen} onChange={e => setSolingLen(e.target.value)} className="input-field w-32" />
+                                        <span className="text-slate-400">×</span>
+                                        <input type="number" placeholder="Width" value={solingWid} onChange={e => setSolingWid(e.target.value)} className="input-field w-32" />
+                                        <select value={solingUnit} onChange={e => setSolingUnit(e.target.value)} className="input-field">
+                                            <option value="m">meters</option>
+                                            <option value="ft">feet</option>
+                                            <option value="cm">cm</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <h3 className="font-semibold text-slate-600 mb-2">Total Bricks (کل اینٹیں)</h3>
+                                    <input type="number" value={numBricksInput} onChange={e => setNumBricksInput(e.target.value)} className="input-field w-32" />
+                                </div>
+                            )}
+                        </Card>
+                    </div>
+
+                    {/* --- Right Column: Results & Actions --- */}
+                    <div className="lg:col-span-1 space-y-6">
+                        <div className="p-6 bg-indigo-600 text-white rounded-xl shadow-lg">
+                            <h2 className="text-lg font-bold mb-4 opacity-90">Results (نتیجہ)</h2>
+                            {mode === 'fromArea' ? (
+                                <div className="space-y-3">
+                                    <ResultDisplay label="Total Area" value={`${solingArea.toFixed(2)} m²`} />
+                                    <ResultDisplay label="Bricks Required" value={bricksNeededForArea.toLocaleString()} isLarge={true} />
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <ResultDisplay label="Total Bricks" value={Number(numBricksInput).toLocaleString()} />
+                                    <ResultDisplay label="Soling Area" value={`${totalAreaFromBricks.toFixed(2)} m²`} isLarge={true} />
+                                     <p className="text-xs opacity-70 pt-2">Approx. {(Math.sqrt(totalAreaFromBricks) || 0).toFixed(1)}m × {(Math.sqrt(totalAreaFromBricks) || 0).toFixed(1)}m square</p>
+                                </div>
+                            )}
+                        </div>
+                        <button onClick={handleReset} className="w-full text-center py-2 px-4 bg-white border border-slate-300 text-slate-600 rounded-lg hover:bg-slate-100 transition-colors">
+                            Reset Calculator
+                        </button>
+                    </div>
+                </main>
+                
+                <footer className="text-center mt-8 text-sm text-slate-400">
+                    <p>A simple tool for construction estimates.</p>
+                </footer>
+            </div>
+
+            {/* --- Style definitions to avoid needing a separate CSS file --- */}
+            <style jsx global>{`
+                .input-field {
+                    border: 1px solid #cbd5e1; /* slate-300 */
+                    padding: 0.5rem 0.75rem;
+                    border-radius: 0.5rem; /* rounded-lg */
+                    transition: border-color 0.2s, box-shadow 0.2s;
+                }
+                .input-field:focus {
+                    outline: none;
+                    border-color: #4f46e5; /* indigo-600 */
+                    box-shadow: 0 0 0 2px #c7d2fe; /* indigo-200 */
+                }
+            `}</style>
+        </div>
+    );
+}
+
+// --- Sub-components for cleaner JSX ---
+const ModeButton = ({ label, currentMode, setMode }) => {
+    const isActive = label.toLowerCase().includes(currentMode.replace("from", ""));
+    return (
+        <button
+            onClick={setMode}
+            className={`flex-1 p-3 text-sm font-semibold text-center border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ${
+                isActive
+                    ? 'bg-indigo-500 text-white border-indigo-500 shadow'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+            }`}
+        >
+            {label}
+        </button>
+    );
+};
+
+const ResultDisplay = ({ label, value, isLarge = false }) => (
+    <div>
+        <span className="block text-sm opacity-80">{label}</span>
+        <strong className={isLarge ? "text-3xl font-extrabold" : "text-xl font-bold"}>
+            {value}
+        </strong>
+    </div>
+);
+
